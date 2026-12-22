@@ -8,9 +8,11 @@ import { createControllers, selectedReadings } from './controllers.ts';
 import {
   type ControlSettings,
   type ControlState,
+  type LoadRamp,
   type SimCommand,
   applyToControls,
   initialControlSettings,
+  stepLoadRamp,
 } from './controls.ts';
 import {
   type FieldErrand,
@@ -52,6 +54,7 @@ export interface PanelSnapshot {
   /** What the plant has been told to do, including commands still queued. */
   demands: PlantDemands;
   settings: ControlSettings;
+  loadRamp: LoadRamp | null;
   alarms: ReadonlySet<AlarmId>;
   /** Where the field operator has been sent, or null when free. */
   fieldErrand: FieldErrand | null;
@@ -102,7 +105,11 @@ export function createSimulation({ config, seed, initialLoadFrac }: SimOptions):
   const initial = steadyPlant(plantConfig, rated, initialLoadFrac);
   let state = initial.state;
   let truth = plantSnapshot(plantConfig, rated, state);
-  let control: ControlState = { demands: initial.demands, settings: initialControlSettings };
+  let control: ControlState = {
+    demands: initial.demands,
+    settings: initialControlSettings,
+    loadRamp: null,
+  };
   let alarms: ReadonlySet<AlarmId> = new Set();
   let trip: Trip | null = null;
   let tick = 0;
@@ -174,6 +181,7 @@ export function createSimulation({ config, seed, initialLoadFrac }: SimOptions):
         if (command.kind === 'sendFieldOperator') fieldOperator.send(command.task, tick);
         appliedCommands.push({ tick, command });
       }
+      control = stepLoadRamp(control, stepS);
       state = stepPlant(plantConfig, rated, state, control.demands, stepS);
       truth = plantSnapshot(plantConfig, rated, state);
       tick += 1;

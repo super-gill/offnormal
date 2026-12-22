@@ -5,6 +5,8 @@ import type { PlantConfig } from './plantConfig.ts';
 export type Trip = 'lowLowLevel' | 'highHighLevel';
 
 const channelsToTrip = 2;
+/** Sets how far demand must come back off its limit to clear the alarm: a fifth of this. */
+const feedValveLimitSpanFrac = 0.05;
 
 function levelReadings(displayed: DisplayedValues): number[] {
   return [displayed.narrowRangeLevel1, displayed.narrowRangeLevel2, displayed.narrowRangeLevel3];
@@ -55,7 +57,7 @@ function alarmLoading(
     levelHigh: levelErrorFrac / alarms.levelDeviationFrac,
     levelLow: -levelErrorFrac / alarms.levelDeviationFrac,
     flowMismatch: mismatchKgS / (alarms.flowMismatchFrac * rated.steamFlowKgS),
-    feedValveAtLimit: travelToLimitFrac <= 0 ? 1 : 0,
+    feedValveAtLimit: 1 - travelToLimitFrac / feedValveLimitSpanFrac,
     levelChannelDeviation:
       (Math.max(...levels) - Math.min(...levels)) / alarms.levelChannelDeviationFrac,
   };

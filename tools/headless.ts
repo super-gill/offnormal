@@ -3,11 +3,13 @@ import { decodeLog, encodeLog } from '../src/log/logFile.ts';
 import { firstDifference, replay } from '../src/log/replay.ts';
 import type { RunEvent, RunLog } from '../src/log/runLog.ts';
 import { type RunScript, runScript } from '../src/log/runScript.ts';
+import { scenarios } from '../src/scenario/scenarios.ts';
 import { referencePlant } from '../src/sim/data/referencePlant.ts';
 import { stepsPerSecond } from '../src/sim/simulation.ts';
 
 const usage = `Usage:
   npm run headless -- run <script.json> [log.json]   run a script, and save its log if asked
+  npm run headless -- shift <id> [log.json]          run a shift with nobody at the controls
   npm run headless -- replay <log.json>              run a log again and check it matches`;
 
 function describeEvent(event: RunEvent): string {
@@ -42,11 +44,23 @@ function summarise({ header, events, sampleCount, samples }: RunLog): void {
 }
 
 const [command, inputPath, outputPath] = process.argv.slice(2);
-if (command === 'run' && inputPath !== undefined) {
-  const script = JSON.parse(readFileSync(inputPath, 'utf8')) as RunScript;
+
+function runAndSave(script: RunScript): void {
   const log = runScript(script, referencePlant).log();
   summarise(log);
   if (outputPath !== undefined) writeFileSync(outputPath, encodeLog(log));
+}
+
+if (command === 'run' && inputPath !== undefined) {
+  runAndSave(JSON.parse(readFileSync(inputPath, 'utf8')) as RunScript);
+} else if (command === 'shift' && inputPath !== undefined) {
+  const scenario = scenarios.find(({ id }) => id === inputPath);
+  if (!scenario) {
+    throw new Error(
+      `No shift called ${inputPath}. Try ${scenarios.map(({ id }) => id).join(', ')}`,
+    );
+  }
+  runAndSave(scenario.script);
 } else if (command === 'replay' && inputPath !== undefined) {
   const recorded = decodeLog(readFileSync(inputPath, 'utf8'));
   const repeated = replay(recorded);

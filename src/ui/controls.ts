@@ -2,6 +2,7 @@ import type { ControlMode, ControlSettings, OperatorCommand } from '../sim/contr
 import type { PanelSnapshot } from '../sim/simulation.ts';
 import { button, element } from './dom.ts';
 import { createFieldOperatorPanel } from './fieldOperator.ts';
+import { percent } from './format.ts';
 
 export interface Controls {
   root: HTMLElement;
@@ -19,7 +20,11 @@ const twoChannels = [
 const threeChannels = [...twoChannels, { value: 3, text: '3' }] as const;
 
 /** Every plant control, always on screen. Each press acts at once. */
-export function createControls(operate: (command: OperatorCommand) => void): Controls {
+export function createControls(
+  operate: (command: OperatorCommand) => void,
+  /** How fast turbine load answers the buttons, or undefined for at once. */
+  loadRatePerMinute: () => number | undefined,
+): Controls {
   const updaters: ((snapshot: PanelSnapshot) => void)[] = [];
 
   /** A row where exactly one button is pressed. */
@@ -74,14 +79,26 @@ export function createControls(operate: (command: OperatorCommand) => void): Con
     fieldOperator.update(snapshot);
   });
 
+  const loadStatus = element('span', 'label');
+  updaters.push(({ demands, loadRamp }) => {
+    loadStatus.textContent = loadRamp === null ? '' : `now ${percent(demands.turbineLoadFrac, 1)}%`;
+  });
+
   const root = element(
     'section',
     'controls card',
-    element('h2', '', 'Turbine load'),
+    element('h2', 'load-title', 'Turbine load', loadStatus),
     demand(
       'Turbine load',
-      ({ demands }) => demands.turbineLoadFrac,
-      (loadFrac) => ({ kind: 'setTurbineLoad', loadFrac }),
+      ({ demands, loadRamp }) => loadRamp?.targetFrac ?? demands.turbineLoadFrac,
+      (loadFrac) => {
+        const ratePerMinute = loadRatePerMinute();
+        return {
+          kind: 'setTurbineLoad',
+          loadFrac,
+          ...(ratePerMinute === undefined ? {} : { ratePerMinute }),
+        };
+      },
     ),
     selector(
       'Feed valve',
