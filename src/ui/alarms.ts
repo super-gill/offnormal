@@ -13,8 +13,8 @@ export const alarmNames: Record<AlarmId, string> = {
 };
 
 export const tripMessages: Record<Trip, string> = {
-  lowLowLevel: 'Reactor trip: two level instruments at or below 21%. The run is over.',
-  highHighLevel: 'Turbine trip: two level instruments at or above 78%. The run is over.',
+  lowLowLevel: 'Reactor trip: two level instruments at or below 21%. The plant is shut down.',
+  highHighLevel: 'Turbine trip: two level instruments at or above 78%. The plant is shut down.',
 };
 
 /** Alarms coming in and clearing, and field reports, newest first. */

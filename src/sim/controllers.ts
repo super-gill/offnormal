@@ -122,7 +122,7 @@ export function createControllers(
       if (settings.feedPumpMode === 'auto') demands.feedPumpSpeedFrac = pump.next(pumpError);
       else pump.track(demands.feedPumpSpeedFrac, pumpError);
 
-      return { settings, demands };
+      return { ...control, demands };
     },
   };
 }

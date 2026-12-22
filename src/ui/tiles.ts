@@ -1,7 +1,10 @@
 import type { PanelSnapshot } from '../sim/simulation.ts';
-import type { ChartSpec } from './chart.ts';
+import type { ChartSpec, ReferenceLine } from './chart.ts';
 import { megapascals, percent } from './format.ts';
 import type { Series } from './history.ts';
+
+/** A live chart, which reads its values from the panel. */
+export type TrendSpec = Omit<ChartSpec, 'series' | 'timeMarks' | 'windowS'> & { series: Series[] };
 
 export interface TileSpec {
   id: string;
@@ -12,8 +15,13 @@ export interface TileSpec {
   sparkline: { series: Series[]; minSpan: number };
   /** What the opened tile says and draws. */
   about: string;
-  charts: ChartSpec[];
+  charts: TrendSpec[];
 }
+
+export const tripLines: ReferenceLine[] = [
+  { value: 21, label: 'Low trip 21%' },
+  { value: 78, label: 'High trip 78%' },
+];
 
 const level: Series[] = [
   { label: 'Level 1', color: 1, read: ({ displayed: d }) => d.narrowRangeLevel1 * 100 },
@@ -59,10 +67,7 @@ export const tileSpecs: readonly TileSpec[] = [
         decimals: 1,
         range: [0, 100],
         series: level,
-        referenceLines: [
-          { value: 21, label: 'Low trip 21%' },
-          { value: 78, label: 'High trip 78%' },
-        ],
+        referenceLines: tripLines,
       },
     ],
   },

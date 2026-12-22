@@ -8,39 +8,39 @@ interface PlayTest {
 
 const playTests: PlayTest[] = [
   {
-    title: '1. Watch it look after itself',
+    title: '1. Catch the false rise',
     steps: [
-      'Press Restart, then 4x. Leave everything in Auto.',
-      'Press Turbine load \u22125 four times, so it reads 80%.',
-      'Watch Water level until the clock reads about 4:00.',
-    ],
-    expect: 'Level dips to about 39%, climbs to about 48%, then settles near 44%. No trip.',
-  },
-  {
-    title: '2. Catch the false rise',
-    steps: [
-      'Press Restart, then 4x. Press Turbine load \u22125 twice and wait until the clock reads 4:00.',
+      'Start Free play and press 4x. Press Turbine load \u22125 twice and wait until the clock reads 4:00.',
       'Press 1x. Set Feed valve to Manual, then press Turbine load +5 twice.',
-      'Watch Water level, and Steam and feed flow, for the next minute.',
+      'Watch Water level for the next minute.',
     ],
     expect:
-      'Level rises by about 2% for ten seconds or so, even though feed is below steam and water is being lost. Then it falls. This is real: extra steam bubbles push the water up.',
+      'Level rises by about 2% for ten seconds or so, even though water is being lost. Then it falls. This is real: extra steam bubbles push the water up.',
   },
   {
-    title: '3. Drive it yourself',
+    title: '2. Watch Shift 0',
+    steps: ['Start Shift 0 and press 4x. Touch nothing until the debrief opens.'],
+    expect:
+      'After 5:00, level dips to about 39%, climbs to about 48%, then settles near 44%. The debrief says Goal met.',
+  },
+  {
+    title: '3. Play Shifts 1, 2 and 3',
     steps: [
-      'Press Restart, then 1x. Set Feed valve to Manual.',
-      'Press Turbine load \u22125 twice.',
-      'Use the Feed valve buttons to bring level back to between 40% and 48% and keep it there for two minutes.',
+      'Take them in order. Press Pause whenever you want to think; the controls still take orders.',
+      'Open the tiles and look for readings that disagree. Send the operator if you do not trust one.',
+      'When the debrief opens, check your idea of the fault against the black or white Really line.',
     ],
     expect:
-      'Level reacts late, so small changes work best. It holds still when feed matches steam. A trip is a fair result; note what you were doing.',
+      'Doing nothing never meets the goal. The right move gets level back in the band before 25:00.',
   },
   {
-    title: '4. Send someone to look',
-    steps: ['Press Restart, then 4x. Press Read level gauge.', 'Wait until the clock reads 4:00.'],
-    expect:
-      'The operator reports close to 44%, matching the panel. Now and then they misread it by about 10%.',
+    title: 'If Auto is not coping',
+    steps: [
+      'Manual freezes the valve or the pump where it is, and then only you move it.',
+      'Feed valve and Feed pump are separate. You can use either, or both.',
+      'Pump speed is a fine adjustment: 1% changes feed by about 10 kg/s.',
+    ],
+    expect: 'level holding still when feed matches steam. It answers late, so make small changes.',
   },
 ];
 
@@ -71,7 +71,7 @@ export function playTestGuide(): HTMLElement {
       'p',
       '',
       element('strong', '', 'Tell me: '),
-      'which test, whether you saw what it says, and anything confusing, too fast, too slow or dull. If something looks wrong, press Save log and send the file.',
+      'whether you could work out each fault before the debrief told you, what gave it away, and whether you want another go. If something looks wrong, press Save log in the debrief and send the file.',
     ),
   );
 }

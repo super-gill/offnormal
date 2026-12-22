@@ -405,12 +405,136 @@ button:focus-visible {
   stroke-width: 2.5;
 }
 
+.load-title {
+  display: flex;
+  justify-content: space-between;
+}
+.load-title .label {
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.shifts,
+.debrief {
+  display: grid;
+  gap: 8px;
+}
+.shifts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+.shifts > .about {
+  grid-column: 1 / -1;
+  max-width: none;
+}
+.shifts .handover {
+  display: flex;
+  flex-direction: column;
+}
+.shifts .handover button {
+  align-self: start;
+  margin-top: auto;
+  padding: 2px 14px;
+}
+.handover {
+  font-size: 14px;
+}
+.handover ul {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+.handover p {
+  max-width: 90ch;
+  margin: 0 0 10px;
+}
+
+.debrief-story {
+  font-size: 14px;
+}
+.debrief-story h3 {
+  margin: 10px 0 2px;
+  font-size: 14px;
+}
+.debrief-story p {
+  margin: 4px 0;
+}
+.debrief-trend {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mark-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.mark-key span::before {
+  content: '';
+  display: inline-block;
+  width: 3px;
+  height: 10px;
+  margin-right: 6px;
+}
+.mark-key .fault::before {
+  background: var(--alarm);
+}
+.mark-key .alarm::before {
+  background: var(--series-4);
+}
+.mark-key .action::before {
+  background: var(--text-secondary);
+}
+.event-lines {
+  margin: 6px 0 0;
+  padding: 0;
+  font-size: 13px;
+  list-style: none;
+}
+.event-lines li {
+  display: flex;
+  gap: 8px;
+  padding: 2px 0 2px 8px;
+  border-left: 3px solid transparent;
+}
+.event-lines time {
+  flex: 0 0 38px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.event-lines .fault,
+.event-lines .trip {
+  border-color: var(--alarm);
+  font-weight: 600;
+}
+.event-lines .alarm {
+  border-color: var(--series-4);
+}
+.event-lines .action {
+  border-color: var(--text-secondary);
+}
+.event-lines .cleared {
+  color: var(--text-secondary);
+}
+
 /* On a desktop everything fits one screen: controls stay on the left and tiles along the top,
    and an opened tile only ever fills the space between them. */
 @media (min-width: 960px) and (min-height: 560px) {
-  #app {
+  .screen-panel {
     grid-template: auto auto auto minmax(0, 1fr) / 268px minmax(0, 1fr);
     height: 100dvh;
+  }
+  .screen-debrief {
+    grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
+    height: 100dvh;
+  }
+  .debrief {
+    grid-template: minmax(0, 1fr) / 270px minmax(0, 1fr) 300px;
+    grid-row: 3;
+  }
+  .debrief > .card {
+    overflow-y: auto;
   }
   header,
   .trip {
