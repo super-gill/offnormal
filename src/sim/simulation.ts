@@ -29,6 +29,8 @@ export interface SimSnapshot {
   tick: number;
   timeS: number;
   plant: PlantSnapshot;
+  /** What the plant has been told to do, including commands still queued. */
+  demands: PlantDemands;
 }
 
 export interface SimOptions {
@@ -72,26 +74,27 @@ export function createSimulation({ config, seed, initialLoadFrac }: SimOptions):
   let queue: SimCommand[] = [];
   const appliedCommands: AppliedCommand[] = [];
 
-  const apply = (command: SimCommand): void => {
+  const withCommand = (current: PlantDemands, command: SimCommand): PlantDemands => {
     switch (command.kind) {
       case 'setTurbineLoad':
-        demands = { ...demands, turbineLoadFrac: clamp(command.loadFrac, 0, maxLoadFrac) };
-        break;
+        return { ...current, turbineLoadFrac: clamp(command.loadFrac, 0, maxLoadFrac) };
       case 'setFeedValve':
-        demands = { ...demands, feedValveFrac: clamp(command.demandFrac, 0, 1) };
-        break;
+        return { ...current, feedValveFrac: clamp(command.demandFrac, 0, 1) };
       case 'setFeedPumpSpeed':
-        demands = {
-          ...demands,
+        return {
+          ...current,
           feedPumpSpeedFrac: clamp(command.speedFrac, 0, plantConfig.feedPump.maxSpeedFrac),
         };
-        break;
       case 'injectFeedValveStiction':
-        state = {
-          ...state,
-          feedValve: { ...state.feedValve, breakawayFrac: clamp(command.breakawayFrac, 0, 1) },
-        };
-        break;
+        return current;
+    }
+  };
+
+  const apply = (command: SimCommand): void => {
+    demands = withCommand(demands, command);
+    if (command.kind === 'injectFeedValveStiction') {
+      const breakawayFrac = clamp(command.breakawayFrac, 0, 1);
+      state = { ...state, feedValve: { ...state.feedValve, breakawayFrac } };
     }
     appliedCommands.push({ tick, command });
   };
@@ -117,6 +120,7 @@ export function createSimulation({ config, seed, initialLoadFrac }: SimOptions):
         tick,
         timeS: tick / stepsPerSecond,
         plant: plantSnapshot(plantConfig, rated, state),
+        demands: queue.reduce(withCommand, demands),
       };
     },
   };
