@@ -102,6 +102,29 @@ export function narrowRangeLevelFrac(
   );
 }
 
+const gravityMS2 = 9.81;
+
+export function narrowRangeDpPa(
+  config: SteamGeneratorConfig,
+  { saturation }: SaturatedMixture,
+  levelFrac: number,
+): number {
+  const densityDifferenceKgM3 = saturation.liquidDensityKgM3 - saturation.steamDensityKgM3;
+  return densityDifferenceKgM3 * gravityMS2 * config.narrowRangeSpanM * levelFrac;
+}
+
+/** Level over the whole downcomer, which is narrower below the narrow-range lower tap. */
+export function wideRangeLevelFrac(config: SteamGeneratorConfig, levelFrac: number): number {
+  const lowerHeightM = config.wideRangeBelowNarrowM;
+  const lowerAreaM2 = config.downcomerVolumeBelowTapM3 / lowerHeightM;
+  const aboveTapM = levelFrac * config.narrowRangeSpanM;
+  const heightM =
+    aboveTapM >= 0
+      ? lowerHeightM + aboveTapM
+      : lowerHeightM + (aboveTapM * config.downcomerAreaM2) / lowerAreaM2;
+  return heightM / (lowerHeightM + config.narrowRangeSpanM);
+}
+
 /** Water volume that puts the narrow-range level at the given fraction of span. */
 export function liquidVolumeAtLevelM3(
   config: SteamGeneratorConfig,

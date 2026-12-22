@@ -8,10 +8,12 @@ import {
 import {
   type SteamGeneratorState,
   liquidVolumeAtLevelM3,
+  narrowRangeDpPa,
   narrowRangeLevelFrac,
   settledVoidFrac,
   solveContents,
   steamGeneratorDerivatives,
+  wideRangeLevelFrac,
 } from './components/steamGenerator.ts';
 import {
   type RatedCoefficients,
@@ -48,6 +50,9 @@ export interface PlantState {
 export interface PlantSnapshot {
   steamPressurePa: number;
   narrowRangeLevelFrac: number;
+  /** Pressure difference between the narrow-range taps, which is what the level channels sense. */
+  narrowRangeDpPa: number;
+  wideRangeLevelFrac: number;
   riserVoidFrac: number;
   liquidMassKg: number;
   steamMassKg: number;
@@ -91,9 +96,12 @@ export function plantSnapshot(
 ): PlantSnapshot {
   const { contents, flows } = evaluate(config, rated, state);
   const { massKg, energyJ, riserVoidFrac } = state.steamGenerator;
+  const levelFrac = narrowRangeLevelFrac(config.steamGenerator, contents, riserVoidFrac);
   return {
     steamPressurePa: contents.pressurePa,
-    narrowRangeLevelFrac: narrowRangeLevelFrac(config.steamGenerator, contents, riserVoidFrac),
+    narrowRangeLevelFrac: levelFrac,
+    narrowRangeDpPa: narrowRangeDpPa(config.steamGenerator, contents, levelFrac),
+    wideRangeLevelFrac: wideRangeLevelFrac(config.steamGenerator, levelFrac),
     riserVoidFrac,
     liquidMassKg: contents.liquidMassKg,
     steamMassKg: contents.steamMassKg,

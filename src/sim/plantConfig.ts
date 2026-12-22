@@ -1,3 +1,6 @@
+import type { ChannelConfig } from '../instruments/channel.ts';
+import type { InstrumentConfig } from '../instruments/instruments.ts';
+import type { PiGains } from './controllers.ts';
 import { type Curve, interpolate } from './numeric.ts';
 import { maxPressurePa, minPressurePa } from './steamTables.ts';
 
@@ -28,6 +31,10 @@ export interface PlantConfig {
     /** Downcomer water volume below the narrow-range lower tap. */
     downcomerVolumeBelowTapM3: number;
     narrowRangeSpanM: number;
+    /** Height from the wide-range lower tap up to the narrow-range lower tap. */
+    wideRangeBelowNarrowM: number;
+    /** Pressure difference the narrow-range channels are calibrated to read as 100%. */
+    narrowRangeFullDpPa: number;
     levelProgramFracByLoad: Curve;
   };
   turbine: {
@@ -52,6 +59,23 @@ export interface PlantConfig {
     lossPaPerKgS2: number;
     enthalpyJKgByLoad: Curve;
   };
+  instruments: InstrumentConfig;
+  /** Whether the valve position reading is where the stem is, or only where it was told to go. */
+  feedValvePositionReads: 'demand' | 'actual';
+  /** Three-element control of the feed valve. Flow mismatch, as a share of rated flow, has weight 1. */
+  levelControl: PiGains & { levelWeight: number };
+  pumpControl: PiGains;
+  protection: {
+    lowLowLevelFrac: number;
+    highHighLevelFrac: number;
+  };
+  alarms: {
+    levelDeviationFrac: number;
+    flowMismatchFrac: number;
+    levelChannelDeviationFrac: number;
+    /** An alarm clears once its quantity is back below this share of the limit. */
+    resetFrac: number;
+  };
 }
 
 function* numericLeaves(value: unknown, path: string): Generator<[string, unknown]> {
@@ -70,7 +94,12 @@ function requireThat(condition: boolean, message: string): void {
 
 /** Throws a RangeError naming the first value that cannot describe a working plant. */
 export function validatePlantConfig(config: PlantConfig): void {
-  for (const [path, value] of numericLeaves(config, '')) {
+  const { feedValvePositionReads, ...numbers } = config;
+  requireThat(
+    ['demand', 'actual'].includes(feedValvePositionReads),
+    'feedValvePositionReads must be demand or actual',
+  );
+  for (const [path, value] of numericLeaves(numbers, '')) {
     requireThat(typeof value === 'number' && Number.isFinite(value), `${path} must be a number`);
   }
   const { rated, primary, steamGenerator, turbine, feedPump, feedValve, feedLine } = config;
@@ -82,6 +111,10 @@ export function validatePlantConfig(config: PlantConfig): void {
     feedPump,
     feedValve,
     feedLine,
+    levelControl: config.levelControl,
+    pumpControl: config.pumpControl,
+    protection: config.protection,
+    alarms: config.alarms,
   })) {
     for (const [key, value] of Object.entries(group)) {
       if (typeof value === 'number') requireThat(value > 0, `${name}.${key} must be above zero`);
@@ -119,4 +152,19 @@ export function validatePlantConfig(config: PlantConfig): void {
       rated.steamPressurePa + interpolate(feedPump.differentialPressurePaByLoad, 1),
     'the feed pump cannot reach rated discharge pressure',
   );
+  for (const [name, channel] of Object.entries(config.instruments) as [string, ChannelConfig][]) {
+    requireThat(
+      channel.lagS > 0 &&
+        channel.refreshS > 0 &&
+        channel.resolution > 0 &&
+        channel.noiseSigma >= 0 &&
+        channel.rangeLow < channel.rangeHigh,
+      `instruments.${name} is not a usable channel`,
+    );
+  }
+  requireThat(
+    config.protection.lowLowLevelFrac < config.protection.highHighLevelFrac,
+    'protection.lowLowLevelFrac must be below highHighLevelFrac',
+  );
+  requireThat(config.alarms.resetFrac < 1, 'alarms.resetFrac must be below 1');
 }

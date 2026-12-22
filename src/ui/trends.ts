@@ -1,6 +1,6 @@
 import uPlot from 'uplot';
 import 'uplot/dist/uPlot.min.css';
-import type { SimSnapshot } from '../sim/simulation.ts';
+import type { PanelSnapshot } from '../sim/simulation.ts';
 import { element, formatClock } from './dom.ts';
 
 const windowS = 600;
@@ -12,7 +12,7 @@ interface TrendSeries {
   label: string;
   /** CSS custom property that holds the line colour. */
   colorVar: string;
-  read: (snapshot: SimSnapshot) => number;
+  read: (snapshot: PanelSnapshot) => number;
 }
 
 interface ReferenceLine {
@@ -35,9 +35,19 @@ const trendSpecs: TrendSpec[] = [
     range: [0, 100],
     series: [
       {
-        label: 'Level',
+        label: 'Channel 1',
         colorVar: '--series-1',
-        read: ({ plant }) => plant.narrowRangeLevelFrac * 100,
+        read: ({ displayed }) => displayed.narrowRangeLevel1 * 100,
+      },
+      {
+        label: 'Channel 2',
+        colorVar: '--series-2',
+        read: ({ displayed }) => displayed.narrowRangeLevel2 * 100,
+      },
+      {
+        label: 'Channel 3',
+        colorVar: '--series-3',
+        read: ({ displayed }) => displayed.narrowRangeLevel3 * 100,
       },
     ],
     referenceLines: [
@@ -46,23 +56,23 @@ const trendSpecs: TrendSpec[] = [
     ],
   },
   {
-    title: 'Steam and feed flow, kg/s',
+    title: 'Steam and feed flow (channel 1), kg/s',
     decimals: 0,
     range: [0, 600],
     series: [
-      { label: 'Steam', colorVar: '--series-1', read: ({ plant }) => plant.steamFlowKgS },
-      { label: 'Feed', colorVar: '--series-2', read: ({ plant }) => plant.feedFlowKgS },
+      { label: 'Steam', colorVar: '--series-1', read: ({ displayed }) => displayed.steamFlow1 },
+      { label: 'Feed', colorVar: '--series-2', read: ({ displayed }) => displayed.feedFlow1 },
     ],
   },
   {
-    title: 'Steam pressure, MPa',
+    title: 'Steam pressure (channel 1), MPa',
     decimals: 2,
     range: [6, 8],
     series: [
       {
         label: 'Pressure',
         colorVar: '--series-1',
-        read: ({ plant }) => plant.steamPressurePa / 1e6,
+        read: ({ displayed }) => displayed.steamPressure1 / 1e6,
       },
     ],
   },
@@ -148,7 +158,7 @@ export interface Trends {
   root: HTMLElement;
   /** Builds the charts. Call once the root is on the page, so widths are known. */
   mount(): void;
-  record(snapshot: SimSnapshot): void;
+  record(snapshot: PanelSnapshot): void;
   clear(): void;
   redraw(): void;
 }

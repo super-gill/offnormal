@@ -1,36 +1,59 @@
+import {
+  type DisplayedValues,
+  type Instruments,
+  createInstruments,
+} from '../instruments/instruments.ts';
 import { deriveRatedCoefficients } from './components/steamLine.ts';
+import { createControllers, selectedReadings } from './controllers.ts';
+import {
+  type ControlSettings,
+  type ControlState,
+  type SimCommand,
+  applyToControls,
+  initialControlSettings,
+} from './controls.ts';
 import { clamp } from './numeric.ts';
 import {
   type PlantDemands,
   type PlantSnapshot,
-  maxLoadFrac,
   plantSnapshot,
   steadyPlant,
   stepPlant,
 } from './plant.ts';
 import { type PlantConfig, validatePlantConfig } from './plantConfig.ts';
-import { type Rng, createRng } from './rng.ts';
+import {
+  type AlarmEvent,
+  type AlarmId,
+  type Trip,
+  detectTrip,
+  evaluateAlarms,
+} from './protection.ts';
+import { createRng } from './rng.ts';
 
 export const stepsPerSecond = 10;
 export const stepS = 1 / stepsPerSecond;
-
-export type SimCommand =
-  | { kind: 'setTurbineLoad'; loadFrac: number }
-  | { kind: 'setFeedValve'; demandFrac: number }
-  | { kind: 'setFeedPumpSpeed'; speedFrac: number }
-  | { kind: 'injectFeedValveStiction'; breakawayFrac: number };
 
 export interface AppliedCommand {
   tick: number;
   command: SimCommand;
 }
 
-export interface SimSnapshot {
+/** Everything the control room can know. */
+export interface PanelSnapshot {
   tick: number;
   timeS: number;
-  plant: PlantSnapshot;
+  displayed: DisplayedValues;
   /** What the plant has been told to do, including commands still queued. */
   demands: PlantDemands;
+  settings: ControlSettings;
+  alarms: ReadonlySet<AlarmId>;
+  /** Set once, when the protection system ends the run. */
+  trip: Trip | null;
+}
+
+export interface SimSnapshot extends PanelSnapshot {
+  /** The truth. Only the log, the debrief and tests may read it. */
+  plant: PlantSnapshot;
 }
 
 export interface SimOptions {
@@ -40,26 +63,24 @@ export interface SimOptions {
 }
 
 export interface Simulation {
-  /** The only source of randomness in a run. */
-  readonly rng: Rng;
   /** Every command so far, stamped with the tick it took effect on. */
   readonly appliedCommands: readonly AppliedCommand[];
+  /** Every alarm coming in or clearing. */
+  readonly alarmEvents: readonly AlarmEvent[];
   /** Queues a command for the start of the next step. */
   send(command: SimCommand): void;
+  /** Runs one step. Does nothing once the plant has tripped. */
   step(): void;
+  panel(): PanelSnapshot;
   snapshot(): SimSnapshot;
 }
 
-function commandValue(command: SimCommand): number {
-  switch (command.kind) {
-    case 'setTurbineLoad':
-      return command.loadFrac;
-    case 'setFeedValve':
-      return command.demandFrac;
-    case 'setFeedPumpSpeed':
-      return command.speedFrac;
-    case 'injectFeedValveStiction':
-      return command.breakawayFrac;
+function requireFiniteNumbers(command: SimCommand): void {
+  const values = Object.values(
+    command.kind === 'injectChannelFault' ? command.fault : command,
+  ) as unknown[];
+  if (values.some((value) => typeof value === 'number' && !Number.isFinite(value))) {
+    throw new RangeError(`${command.kind} needs finite values`);
   }
 }
 
@@ -69,59 +90,81 @@ export function createSimulation({ config, seed, initialLoadFrac }: SimOptions):
   const rated = deriveRatedCoefficients(plantConfig);
   const initial = steadyPlant(plantConfig, rated, initialLoadFrac);
   let state = initial.state;
-  let demands: PlantDemands = initial.demands;
+  let truth = plantSnapshot(plantConfig, rated, state);
+  let control: ControlState = { demands: initial.demands, settings: initialControlSettings };
+  let alarms: ReadonlySet<AlarmId> = new Set();
+  let trip: Trip | null = null;
   let tick = 0;
   let queue: SimCommand[] = [];
+  const instruments: Instruments = createInstruments(
+    plantConfig,
+    createRng(seed),
+    truth,
+    control.demands,
+  );
+  const controllers = createControllers(plantConfig, control, stepS);
   const appliedCommands: AppliedCommand[] = [];
+  const alarmEvents: AlarmEvent[] = [];
 
-  const withCommand = (current: PlantDemands, command: SimCommand): PlantDemands => {
-    switch (command.kind) {
-      case 'setTurbineLoad':
-        return { ...current, turbineLoadFrac: clamp(command.loadFrac, 0, maxLoadFrac) };
-      case 'setFeedValve':
-        return { ...current, feedValveFrac: clamp(command.demandFrac, 0, 1) };
-      case 'setFeedPumpSpeed':
-        return {
-          ...current,
-          feedPumpSpeedFrac: clamp(command.speedFrac, 0, plantConfig.feedPump.maxSpeedFrac),
-        };
-      case 'injectFeedValveStiction':
-        return current;
-    }
-  };
-
-  const apply = (command: SimCommand): void => {
-    demands = withCommand(demands, command);
+  const applyFault = (command: SimCommand): void => {
     if (command.kind === 'injectFeedValveStiction') {
       const breakawayFrac = clamp(command.breakawayFrac, 0, 1);
       state = { ...state, feedValve: { ...state.feedValve, breakawayFrac } };
+    } else if (command.kind === 'injectChannelFault') {
+      instruments.injectFault(command.channel, command.fault);
     }
-    appliedCommands.push({ tick, command });
   };
 
+  const updateAlarms = (displayed: DisplayedValues): void => {
+    const next = evaluateAlarms(
+      plantConfig,
+      displayed,
+      selectedReadings(plantConfig, displayed, control.settings),
+      control.demands.feedValveFrac,
+      alarms,
+    );
+    for (const alarm of next.symmetricDifference(alarms)) {
+      alarmEvents.push({ tick, alarm, active: next.has(alarm) });
+    }
+    alarms = next;
+  };
+
+  const panel = (): PanelSnapshot => ({
+    tick,
+    timeS: tick / stepsPerSecond,
+    displayed: instruments.displayed(),
+    ...queue.reduce((current, command) => applyToControls(plantConfig, current, command), control),
+    alarms,
+    trip,
+  });
+
   return {
-    rng: createRng(seed),
     appliedCommands,
+    alarmEvents,
     send(command) {
-      if (!Number.isFinite(commandValue(command))) {
-        throw new RangeError(`${command.kind} needs a finite value`);
-      }
-      queue.push({ ...command });
+      requireFiniteNumbers(command);
+      queue.push(structuredClone(command));
     },
     step() {
+      if (trip !== null) return;
       const commands = queue;
       queue = [];
-      commands.forEach(apply);
-      state = stepPlant(plantConfig, rated, state, demands, stepS);
+      for (const command of commands) {
+        control = applyToControls(plantConfig, control, command);
+        applyFault(command);
+        appliedCommands.push({ tick, command });
+      }
+      state = stepPlant(plantConfig, rated, state, control.demands, stepS);
+      truth = plantSnapshot(plantConfig, rated, state);
       tick += 1;
+
+      instruments.step(truth, control.demands, stepS);
+      const displayed = instruments.displayed();
+      control = controllers.step(displayed, control);
+      updateAlarms(displayed);
+      trip = detectTrip(plantConfig, displayed);
     },
-    snapshot() {
-      return {
-        tick,
-        timeS: tick / stepsPerSecond,
-        plant: plantSnapshot(plantConfig, rated, state),
-        demands: queue.reduce(withCommand, demands),
-      };
-    },
+    panel,
+    snapshot: () => ({ ...panel(), plant: truth }),
   };
 }

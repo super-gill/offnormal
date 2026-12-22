@@ -11,8 +11,12 @@ import {
 
 const hourS = 3600;
 
+/** A plant with both controllers in manual, so only the physics is under test. */
 function simAt(initialLoadFrac: number): Simulation {
-  return createSimulation({ config: referencePlant, seed: 1, initialLoadFrac });
+  const sim = createSimulation({ config: referencePlant, seed: 1, initialLoadFrac });
+  sim.send({ kind: 'setFeedValveMode', mode: 'manual' });
+  sim.send({ kind: 'setFeedPumpMode', mode: 'manual' });
+  return sim;
 }
 
 function run(sim: Simulation, seconds: number, onStep?: (before: PlantSnapshot) => void): void {
