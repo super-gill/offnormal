@@ -6,6 +6,7 @@
   --text-secondary: light-dark(#666666, #9c9c9c);
   --border: light-dark(#e7e7e7, #303030);
   --alarm: #dc3c3d;
+  --pipe: light-dark(#dcdcdc, #3a3a3a);
   --button-edge: light-dark(#8a8a8a, #6a6a6a);
 }
 /* Read from script for the canvas, so these are plain values rather than light-dark(). */
@@ -282,8 +283,8 @@ button:focus-visible {
 }
 .play-tests {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-  gap: 8px 24px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 8px 20px;
 }
 .play-test h3 {
   margin: 0;
@@ -295,6 +296,113 @@ button:focus-visible {
 }
 .play-test section p {
   margin: 0 0 8px;
+}
+
+.field-operator {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+.field-tasks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.field-tasks button {
+  padding: 2px 4px;
+  font-size: 13px;
+}
+.field-status {
+  min-height: 2.8em;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.plant {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  font-size: 15px;
+}
+.plant text {
+  fill: var(--text-primary);
+}
+.plant .name {
+  font-weight: 600;
+}
+.plant .label {
+  font-size: 13px;
+  fill: var(--text-secondary);
+}
+.plant .value {
+  font-weight: 600;
+  text-anchor: end;
+  font-variant-numeric: tabular-nums;
+}
+.plant .middle {
+  text-anchor: middle;
+}
+.plant .pipe path {
+  fill: none;
+  stroke: var(--pipe);
+  stroke-width: 12;
+}
+.plant .pipe .flow {
+  stroke-width: 4;
+  stroke-dasharray: 10 14;
+}
+.plant .feed .flow {
+  stroke: var(--series-1);
+}
+.plant .steam .flow {
+  stroke: var(--text-secondary);
+}
+.plant .equipment,
+.plant .vessel-back {
+  fill: var(--surface);
+}
+.plant .equipment,
+.plant .vessel {
+  stroke: var(--text-primary);
+  stroke-width: 2.5;
+}
+.plant .vessel {
+  fill: none;
+}
+.plant .mark {
+  fill: var(--text-primary);
+}
+.plant .water {
+  fill: var(--series-1);
+  opacity: 0.3;
+}
+.plant .tubes {
+  fill: none;
+  stroke: var(--series-2);
+  stroke-width: 5;
+}
+.plant .trip-line line {
+  stroke: var(--text-secondary);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+.plant .reading {
+  cursor: pointer;
+}
+.plant .reading rect {
+  fill: var(--page);
+  stroke: var(--border);
+}
+.plant .reading:hover rect {
+  stroke: var(--button-edge);
+}
+.plant .reading:focus-visible {
+  outline: none;
+}
+.plant .reading:focus-visible rect {
+  stroke: var(--series-1);
+  stroke-width: 2.5;
 }
 
 /* On a desktop everything fits one screen: controls stay on the left and tiles along the top,

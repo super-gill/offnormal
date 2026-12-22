@@ -3,11 +3,12 @@ import { type RecordedRun, createRecordedRun } from '../log/recordedRun.ts';
 import { referencePlant } from '../sim/data/referencePlant.ts';
 import { stepsPerSecond } from '../sim/simulation.ts';
 import { type GameSpeed, createStepClock } from '../sim/stepClock.ts';
-import { alarmHistory, alarmNames, tripMessages } from './alarms.ts';
+import { alarmNames, eventHistory, tripMessages } from './alarms.ts';
 import { type Chart, createChart } from './chart.ts';
 import { createControls } from './controls.ts';
 import { button, element, formatClock } from './dom.ts';
 import { type History, historyS } from './history.ts';
+import { createPlantDiagram } from './plantDiagram.ts';
 import { playTestGuide } from './playTest.ts';
 import { createSparkline } from './sparkline.ts';
 import './style.css';
@@ -28,7 +29,8 @@ let clock = createStepClock();
 let speed: GameSpeed = 1;
 
 /** What fills the detail area. The log records it with every action. */
-let openView = 'level';
+const homeView = 'plant';
+let openView = homeView;
 let openCharts: Chart[] = [];
 
 // Header
@@ -56,6 +58,7 @@ function setSpeed(next: GameSpeed): void {
 
 document.addEventListener('keydown', (event) => {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.key === 'Escape') open(homeView);
   const choice = speedChoices.find(({ key }) => key === event.key.toLowerCase());
   if (choice) setSpeed(choice.speed);
 });
@@ -75,6 +78,7 @@ tripBanner.setAttribute('role', 'alert');
 // Detail area
 
 const detail = element('section', 'detail card');
+const diagram = createPlantDiagram(open);
 const viewButtons = new Map<string, HTMLButtonElement>();
 
 function open(view: string): void {
@@ -92,7 +96,13 @@ function open(view: string): void {
     );
     for (const chart of openCharts) chart.update(history);
   } else if (view === 'alarms') {
-    detail.replaceChildren(element('h2', '', 'Alarms, newest first'), alarmHistory(run.events));
+    detail.replaceChildren(
+      element('h2', '', 'Alarms and reports, newest first'),
+      eventHistory(run.events),
+    );
+  } else if (view === homeView) {
+    diagram.update(latest);
+    detail.replaceChildren(diagram.root);
   } else {
     detail.replaceChildren(element('h2', '', 'Play test'), playTestGuide());
   }
@@ -169,6 +179,7 @@ function render(): void {
   clockText.textContent = formatClock(latest.timeS);
   controls.update(latest);
   for (const tile of tiles) tile.update();
+  if (openView === homeView) diagram.update(latest);
   alarmCount.textContent =
     latest.alarms.size === 0 ? 'None' : `\u26a0 ${latest.alarms.size} active`;
   alarmText.textContent = [...latest.alarms].map((id) => alarmNames[id]).join(', ');
@@ -219,6 +230,12 @@ app.replaceChildren(
     'header',
     '',
     element('h1', '', 'Off-Normal'),
+    opener(
+      homeView,
+      button('Plant', 'flat', () => {
+        open(homeView);
+      }),
+    ),
     opener(
       'play-test',
       button('Play test', 'flat', () => {

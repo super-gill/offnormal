@@ -1,5 +1,6 @@
 import type { PanelSnapshot } from '../sim/simulation.ts';
 import type { ChartSpec } from './chart.ts';
+import { megapascals, percent } from './format.ts';
 import type { Series } from './history.ts';
 
 export interface TileSpec {
@@ -13,9 +14,6 @@ export interface TileSpec {
   about: string;
   charts: ChartSpec[];
 }
-
-const percent = (frac: number, decimals = 0): string => (frac * 100).toFixed(decimals);
-const megapascals = (pressurePa: number): string => (pressurePa / 1e6).toFixed(2);
 
 const level: Series[] = [
   { label: 'Level 1', color: 1, read: ({ displayed: d }) => d.narrowRangeLevel1 * 100 },

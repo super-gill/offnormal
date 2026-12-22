@@ -1,4 +1,5 @@
 import type { SimCommand } from '../sim/controls.ts';
+import type { FieldReportRecord } from '../sim/fieldOperator.ts';
 import type { PlantConfig } from '../sim/plantConfig.ts';
 import type { AlarmId, Trip } from '../sim/protection.ts';
 
@@ -21,6 +22,7 @@ export type RunEvent =
   /** Something the scenario did, such as starting a fault. */
   | { kind: 'scenario'; tick: number; command: SimCommand }
   | { kind: 'alarm'; tick: number; alarm: AlarmId; active: boolean }
+  | ({ kind: 'fieldReport' } & FieldReportRecord)
   | { kind: 'trip'; tick: number; trip: Trip };
 
 /** The full record of a run. Sample i is the state at tick i. */

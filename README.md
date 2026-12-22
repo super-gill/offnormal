@@ -2,7 +2,7 @@
 
 A puzzle simulator set in the control room of a commercial pressurised water reactor. Something small looks wrong, the panel may be lying, and the plant keeps moving while you work out why.
 
-Status: prototype, version 0.x. Prototype 1 is steam generator level control. So far there is the simulation, its instruments, controllers, trips and alarms, and a simple page to drive it. Scenarios with faults, the proper panel and the debrief are still to come.
+Status: prototype, version 0.x. Prototype 1 is steam generator level control. So far there is the simulation, its instruments, controllers, trips and alarms, a field operator to send out, and a one-screen panel with a plant diagram. Scenarios with faults and the debrief are still to come.
 
 Play it at https://super-gill.github.io/offnormal/
 

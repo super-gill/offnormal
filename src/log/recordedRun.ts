@@ -63,6 +63,7 @@ export function createRecordedRun(options: RunOptions): RecordedRun {
     step() {
       if (sim.panel().trip !== null) return;
       const alarmsBefore = sim.alarmEvents.length;
+      const reportsBefore = sim.fieldRecords.length;
       const commandsBefore = sim.appliedCommands.length;
       sim.step();
       const sources = queuedSources;
@@ -73,6 +74,9 @@ export function createRecordedRun(options: RunOptions): RecordedRun {
       });
       for (const alarm of sim.alarmEvents.slice(alarmsBefore)) {
         events.push({ kind: 'alarm', ...alarm });
+      }
+      for (const record of sim.fieldRecords.slice(reportsBefore)) {
+        events.push({ kind: 'fieldReport', ...record });
       }
       const { tick, trip } = sim.panel();
       if (trip !== null) events.push({ kind: 'trip', tick, trip });

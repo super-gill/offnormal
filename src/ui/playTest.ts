@@ -36,6 +36,12 @@ const playTests: PlayTest[] = [
     expect:
       'Level reacts late, so small changes work best. It holds still when feed matches steam. A trip is a fair result; note what you were doing.',
   },
+  {
+    title: '4. Send someone to look',
+    steps: ['Press Restart, then 4x. Press Read level gauge.', 'Wait until the clock reads 4:00.'],
+    expect:
+      'The operator reports close to 44%, matching the panel. Now and then they misread it by about 10%.',
+  },
 ];
 
 /** Plain-language steps for trying out what this version can do. */

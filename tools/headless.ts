@@ -17,6 +17,8 @@ function describeEvent(event: RunEvent): string {
       return `${event.kind} ${JSON.stringify(event.command)}`;
     case 'alarm':
       return `alarm ${event.alarm} ${event.active ? 'in' : 'cleared'}`;
+    case 'fieldReport':
+      return `field report ${event.task}: ${(event.reportedFrac * 100).toFixed(0)}%${event.misread ? ' (misread)' : ''}, really ${(event.trueFrac * 100).toFixed(1)}%`;
     case 'trip':
       return `trip ${event.trip}`;
   }

@@ -151,4 +151,10 @@ export const referencePlant: PlantConfig = {
     levelChannelDeviationFrac: 0.04,
     resetFrac: 0.8,
   },
+  fieldOperator: {
+    delayS: 240,
+    gaugeMarkFrac: 0.02,
+    misreadChance: 0.05,
+    misreadFrac: 0.1,
+  },
 };
