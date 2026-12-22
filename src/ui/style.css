@@ -5,6 +5,7 @@
   --text-primary: light-dark(#191919, #efefef);
   --text-secondary: light-dark(#666666, #9c9c9c);
   --border: light-dark(#e7e7e7, #303030);
+  --alarm: #dc3c3d;
   --button-edge: light-dark(#8a8a8a, #6a6a6a);
 }
 /* Read from script for the canvas, so these are plain values rather than light-dark(). */
@@ -13,6 +14,7 @@
   --series-1: #257de0;
   --series-2: #f47230;
   --series-3: #00b894;
+  --series-4: #f2a600;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -20,6 +22,7 @@
     --series-1: #338ced;
     --series-2: #e76624;
     --series-3: #00a888;
+    --series-4: #d28e05;
   }
 }
 
@@ -37,64 +40,55 @@ body {
     sans-serif;
 }
 #app {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 16px;
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+}
+h1 {
+  margin: 0;
+  font-size: 18px;
+}
+h2 {
+  margin: 0;
+  font-size: 14px;
+}
+.card {
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
 }
 header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
+  gap: 4px 8px;
 }
-h1 {
-  margin: 0;
-  font-size: 22px;
-}
-h2 {
-  margin: 0 0 8px;
-  font-size: 14px;
+.speeds {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
 }
 .clock {
-  margin-left: auto;
-  font-size: 22px;
+  margin-right: 8px;
+  font-size: 20px;
   font-variant-numeric: tabular-nums;
 }
-.intro {
-  max-width: 75ch;
-  color: var(--text-secondary);
-}
-.message {
+.trip {
+  margin: 0;
+  padding: 6px 12px;
+  color: #ffffff;
   font-weight: 600;
-}
-.message:empty {
-  display: none;
-}
-.card {
-  min-width: 0;
-  padding: 12px 16px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--alarm);
   border-radius: 8px;
 }
-.panel {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
-  gap: 12px;
-}
-.stack {
-  display: grid;
-  align-content: start;
-  gap: 12px;
-}
-.trends {
-  display: grid;
-  gap: 12px;
-  margin-top: 12px;
+.trip:empty {
+  display: none;
 }
 
 button {
-  min-height: 36px;
+  min-height: 32px;
   font: inherit;
   color: inherit;
   cursor: pointer;
@@ -136,52 +130,206 @@ button:focus-visible {
   translate: 0 2px;
 }
 
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
 .control {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  padding: 5px 0;
 }
 .control .label {
-  flex: 1 1 120px;
+  flex: 1;
+  font-size: 14px;
 }
-@media (max-width: 480px) {
-  .control .label {
-    flex-basis: 100%;
-  }
+.demand-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.3fr 1fr 1fr;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
 }
 .demand {
-  min-width: 52px;
+  font-size: 18px;
+  font-weight: 600;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
-.readings {
+
+.tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 8px;
 }
-.reading .label {
-  display: block;
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 10px;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.tile:hover {
+  border-color: var(--button-edge);
+}
+.tile[aria-pressed='true'] {
+  border-color: var(--series-1);
+  box-shadow: inset 0 0 0 1px var(--series-1);
+}
+.tile.alarming {
+  border-left: 5px solid var(--alarm);
+}
+.tile-title {
+  display: flex;
+  justify-content: space-between;
   font-size: 13px;
+  font-weight: 600;
+}
+.unit,
+.tile .label,
+.alarm-names {
+  font-size: 12px;
+  font-weight: 400;
   color: var(--text-secondary);
 }
-.reading .value {
-  font-size: 22px;
+.tile-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+.tile .label {
+  margin-right: 4px;
+}
+.tile .value {
+  font-size: 17px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.alarms {
+.sparkline {
+  width: 100%;
+  height: 24px;
+}
+.sparkline polyline {
+  fill: none;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.about {
+  max-width: 90ch;
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+.charts {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 240px;
+}
+.chart {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+}
+.chart figcaption {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.chart-host {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+/* Out of the flow, so the chart follows the size of its host and never sets it. */
+.chart-host > .uplot {
+  position: absolute;
+  inset: 0;
+}
+.u-legend {
+  font-size: 12px;
+}
+.alarm-history {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.alarms .in {
+.alarm-history .in {
   font-weight: 600;
 }
-.alarms .cleared {
+.alarm-history .cleared {
   color: var(--text-secondary);
 }
-.u-legend {
-  font-size: 13px;
+.play-test {
+  font-size: 14px;
+}
+.play-test > p {
+  max-width: 90ch;
+  margin: 0 0 8px;
+}
+.play-tests {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 8px 24px;
+}
+.play-test h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.play-test ol {
+  margin: 4px 0;
+  padding-left: 20px;
+}
+.play-test section p {
+  margin: 0 0 8px;
+}
+
+/* On a desktop everything fits one screen: controls stay on the left and tiles along the top,
+   and an opened tile only ever fills the space between them. */
+@media (min-width: 960px) and (min-height: 560px) {
+  #app {
+    grid-template: auto auto auto minmax(0, 1fr) / 268px minmax(0, 1fr);
+    height: 100dvh;
+  }
+  header,
+  .trip {
+    grid-column: 1 / -1;
+  }
+  .trip {
+    grid-row: 2;
+  }
+  .controls {
+    grid-row: 3 / 5;
+    overflow-y: auto;
+  }
+  .tiles,
+  .detail {
+    grid-column: 2;
+  }
+  .tiles {
+    grid-row: 3;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .detail {
+    grid-row: 4;
+    overflow-y: auto;
+  }
+}
+@media (min-width: 1500px) and (min-height: 560px) {
+  .tiles {
+    grid-template-columns: repeat(6, 1fr);
+  }
 }
