@@ -1,14 +1,16 @@
 {
   "name": "offnormal",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=22.18"
   },
   "scripts": {
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm test",
+    "build": "vite build",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build",
     "demo": "node tools/demo.ts",
+    "dev": "vite",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",
@@ -24,5 +26,8 @@
     "typescript-eslint": "^8.77.0",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "uplot": "^1.6.32"
   }
 }

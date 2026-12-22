@@ -5,6 +5,7 @@ import tseslint from 'typescript-eslint';
 const simPurityMessage = 'The sim must be deterministic: no clock and no outside randomness.';
 
 export default defineConfig(
+  { ignores: ['dist'] },
   eslint.configs.recommended,
   {
     files: ['**/*.ts'],
@@ -23,6 +24,8 @@ export default defineConfig(
         'error',
         { name: 'Date', message: simPurityMessage },
         { name: 'performance', message: simPurityMessage },
+        { name: 'window', message: 'The sim must run without a browser.' },
+        { name: 'document', message: 'The sim must run without a browser.' },
       ],
       'no-restricted-properties': [
         'error',

@@ -13,7 +13,8 @@ describe('simulation', () => {
     sim.step();
     const before = sim.snapshot();
     sim.send({ kind: 'setFeedValve', demandFrac: 0.5 });
-    expect(sim.snapshot()).toEqual(before);
+    expect(sim.snapshot().plant).toEqual(before.plant);
+    expect(sim.snapshot().demands.feedValveFrac).toBe(0.5);
     sim.step();
     expect(sim.snapshot().plant.feedValveFrac).toBeLessThan(before.plant.feedValveFrac);
     expect(sim.appliedCommands).toEqual([
