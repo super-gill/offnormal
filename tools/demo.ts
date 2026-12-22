@@ -6,6 +6,8 @@ const printEveryS = 5;
 const loadStepAtS = 10;
 
 const sim = createSimulation({ config: referencePlant, seed: 1, initialLoadFrac: 0.9 });
+sim.send({ kind: 'setFeedValveMode', mode: 'manual' });
+sim.send({ kind: 'setFeedPumpMode', mode: 'manual' });
 
 console.log('Turbine load steps from 90% to 100% at 10 s. Nobody touches the feedwater.\n');
 console.log('time s  level %  water t  steam MPa  steam kg/s  feed kg/s  riser void %');

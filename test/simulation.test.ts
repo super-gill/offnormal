@@ -6,7 +6,11 @@ import { createSimulation } from '../src/sim/simulation.ts';
 import { createStepClock, maxStepsPerFrame } from '../src/sim/stepClock.ts';
 
 describe('simulation', () => {
-  const start = () => createSimulation({ config: referencePlant, seed: 7, initialLoadFrac: 1 });
+  const start = (seed = 7) => {
+    const sim = createSimulation({ config: referencePlant, seed, initialLoadFrac: 1 });
+    sim.send({ kind: 'setFeedValveMode', mode: 'manual' });
+    return sim;
+  };
 
   it('applies commands at the start of the next step, stamped with that tick', () => {
     const sim = start();
@@ -17,23 +21,28 @@ describe('simulation', () => {
     expect(sim.snapshot().demands.feedValveFrac).toBe(0.5);
     sim.step();
     expect(sim.snapshot().plant.feedValveFrac).toBeLessThan(before.plant.feedValveFrac);
-    expect(sim.appliedCommands).toEqual([
+    expect(sim.appliedCommands.slice(1)).toEqual([
       { tick: 1, command: { kind: 'setFeedValve', demandFrac: 0.5 } },
     ]);
   });
 
   it('gives identical results for identical commands', () => {
-    const play = () => {
-      const sim = start();
+    const play = (seed: number) => {
+      const sim = start(seed);
       for (let i = 0; i < 3000; i++) {
         if (i === 100) sim.send({ kind: 'setTurbineLoad', loadFrac: 0.9 });
         if (i === 900) sim.send({ kind: 'injectFeedValveStiction', breakawayFrac: 0.03 });
+        if (i === 1000) {
+          const fault = { kind: 'drift', ratePerMinute: 0.01 } as const;
+          sim.send({ kind: 'injectChannelFault', channel: 'narrowRangeLevel2', fault });
+        }
         if (i === 1200) sim.send({ kind: 'setFeedValve', demandFrac: 0.68 });
         sim.step();
       }
       return sim.snapshot();
     };
-    expect(play()).toEqual(play());
+    expect(play(7)).toEqual(play(7));
+    expect(play(7).displayed).not.toEqual(play(8).displayed);
   });
 
   it('refuses a command that is not a finite number', () => {
