@@ -1,0 +1,9 @@
+{
+  "id": "load-drop",
+  "seed": 1,
+  "initialLoadFrac": 1,
+  "durationS": 1800,
+  "steps": [
+    { "atS": 300, "by": "scenario", "command": { "kind": "setTurbineLoad", "loadFrac": 0.8 } }
+  ]
+}

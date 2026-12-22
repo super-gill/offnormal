@@ -2,22 +2,26 @@ import { referencePlant } from '../sim/data/referencePlant.ts';
 import type { DisplayedValues } from '../instruments/instruments.ts';
 import type { ControlMode, ControlSettings, OperatorCommand } from '../sim/controls.ts';
 import type { AlarmId, Trip } from '../sim/protection.ts';
-import {
-  type PanelSnapshot,
-  type Simulation,
-  createSimulation,
-  stepsPerSecond,
-} from '../sim/simulation.ts';
+import { encodeLog } from '../log/logFile.ts';
+import { type RecordedRun, createRecordedRun } from '../log/recordedRun.ts';
+import { type PanelSnapshot, stepsPerSecond } from '../sim/simulation.ts';
 import { type GameSpeed, createStepClock } from '../sim/stepClock.ts';
 import { button, element, formatClock } from './dom.ts';
 import './style.css';
 import { createTrends } from './trends.ts';
 
-const startSim = (): Simulation =>
-  createSimulation({ config: referencePlant, seed: 1, initialLoadFrac: 1 });
+const viewName = 'overview';
 
-let sim = startSim();
-let latest = sim.panel();
+const startRun = (): RecordedRun =>
+  createRecordedRun({
+    config: referencePlant,
+    seed: crypto.getRandomValues(new Uint32Array(1))[0] ?? 0,
+    initialLoadFrac: 1,
+    scenario: { id: 'free-play', hash: '' },
+  });
+
+let run = startRun();
+let latest = run.panel();
 let clock = createStepClock();
 let speed: GameSpeed = 1;
 
@@ -59,8 +63,8 @@ const message = element('p', 'message');
 message.setAttribute('role', 'status');
 
 function restart(): void {
-  sim = startSim();
-  latest = sim.panel();
+  run = startRun();
+  latest = run.panel();
   clock = createStepClock();
   message.textContent = '';
   trends.clear();
@@ -89,8 +93,8 @@ const percent = (frac: number, decimals = 0): string => (frac * 100).toFixed(dec
 const megapascals = (pressurePa: number): string => (pressurePa / 1e6).toFixed(2);
 
 function operate(command: OperatorCommand): void {
-  sim.send(command);
-  latest = sim.panel();
+  run.act(command, viewName);
+  latest = run.panel();
   render();
 }
 
@@ -169,7 +173,7 @@ const shownAlarmEvents = 8;
 const alarmList = element('ul', 'alarms');
 let listedAlarmEvents = -1;
 updaters.push(() => {
-  const events = sim.alarmEvents;
+  const events = run.events.filter((event) => event.kind === 'alarm');
   if (events.length === listedAlarmEvents) return;
   listedAlarmEvents = events.length;
   const rows = events.slice(-shownAlarmEvents).reverse();
@@ -196,6 +200,15 @@ updaters.push(({ trip }) => {
   if (trip !== null) message.textContent = tripMessages[trip];
 });
 
+function saveLog(): void {
+  const url = URL.createObjectURL(new Blob([encodeLog(run.log())], { type: 'application/json' }));
+  const link = element('a', '');
+  link.href = url;
+  link.download = `off-normal-run-${latest.tick}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 function render(): void {
   for (const update of updaters) update(latest);
   trends.redraw();
@@ -203,8 +216,8 @@ function render(): void {
 
 function advance(steps: number): void {
   for (let i = 0; i < steps && latest.trip === null; i++) {
-    sim.step();
-    latest = sim.panel();
+    run.step();
+    latest = run.panel();
     if (latest.tick % stepsPerSecond === 0) trends.record(latest);
   }
 }
@@ -230,6 +243,7 @@ app.replaceChildren(
     element('h1', '', 'Off-Normal'),
     clockText,
     element('div', 'speeds', ...speedButtons.map(({ node }) => node)),
+    button('Save log', 'flat', saveLog),
     button('Restart', 'flat', restart),
   ),
   element(
