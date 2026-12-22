@@ -1,0 +1,18 @@
+{
+  "id": "drifting-channel",
+  "seed": 1,
+  "initialLoadFrac": 1,
+  "durationS": 1800,
+  "steps": [
+    {
+      "atS": 240,
+      "by": "scenario",
+      "command": {
+        "kind": "injectChannelFault",
+        "channel": "narrowRangeLevel2",
+        "fault": { "kind": "drift", "ratePerMinute": 0.005 }
+      }
+    },
+    { "atS": 1200, "by": "player", "command": { "kind": "selectLevelChannel", "channel": 1 } }
+  ]
+}

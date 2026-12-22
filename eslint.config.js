@@ -18,7 +18,7 @@ export default defineConfig(
     },
   },
   {
-    files: ['src/sim/**/*.ts', 'src/instruments/**/*.ts'],
+    files: ['src/sim/**/*.ts', 'src/instruments/**/*.ts', 'src/log/**/*.ts'],
     rules: {
       'no-restricted-globals': [
         'error',
