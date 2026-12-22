@@ -12,6 +12,12 @@ import {
   applyToControls,
   initialControlSettings,
 } from './controls.ts';
+import {
+  type FieldErrand,
+  type FieldReport,
+  type FieldReportRecord,
+  createFieldOperator,
+} from './fieldOperator.ts';
 import { clamp } from './numeric.ts';
 import {
   type PlantDemands,
@@ -47,6 +53,9 @@ export interface PanelSnapshot {
   demands: PlantDemands;
   settings: ControlSettings;
   alarms: ReadonlySet<AlarmId>;
+  /** Where the field operator has been sent, or null when free. */
+  fieldErrand: FieldErrand | null;
+  fieldReports: readonly FieldReport[];
   /** Set once, when the protection system ends the run. */
   trip: Trip | null;
 }
@@ -67,6 +76,8 @@ export interface Simulation {
   readonly appliedCommands: readonly AppliedCommand[];
   /** Every alarm coming in or clearing. */
   readonly alarmEvents: readonly AlarmEvent[];
+  /** Field reports beside the true values. Not for the panel. */
+  readonly fieldRecords: readonly FieldReportRecord[];
   /** Queues a command for the start of the next step. */
   send(command: SimCommand): void;
   /** Runs one step. Does nothing once the plant has tripped. */
@@ -103,6 +114,7 @@ export function createSimulation({ config, seed, initialLoadFrac }: SimOptions):
     control.demands,
   );
   const controllers = createControllers(plantConfig, control, stepS);
+  const fieldOperator = createFieldOperator(plantConfig.fieldOperator, seed, stepsPerSecond);
   const appliedCommands: AppliedCommand[] = [];
   const alarmEvents: AlarmEvent[] = [];
 
@@ -135,12 +147,19 @@ export function createSimulation({ config, seed, initialLoadFrac }: SimOptions):
     displayed: instruments.displayed(),
     ...queue.reduce((current, command) => applyToControls(plantConfig, current, command), control),
     alarms,
+    fieldErrand: fieldOperator.errand,
+    fieldReports: fieldOperator.records.map(({ tick: reportedAt, task, reportedFrac }) => ({
+      tick: reportedAt,
+      task,
+      reportedFrac,
+    })),
     trip,
   });
 
   return {
     appliedCommands,
     alarmEvents,
+    fieldRecords: fieldOperator.records,
     send(command) {
       requireFiniteNumbers(command);
       queue.push(structuredClone(command));
@@ -152,6 +171,7 @@ export function createSimulation({ config, seed, initialLoadFrac }: SimOptions):
       for (const command of commands) {
         control = applyToControls(plantConfig, control, command);
         applyFault(command);
+        if (command.kind === 'sendFieldOperator') fieldOperator.send(command.task, tick);
         appliedCommands.push({ tick, command });
       }
       state = stepPlant(plantConfig, rated, state, control.demands, stepS);
@@ -162,6 +182,7 @@ export function createSimulation({ config, seed, initialLoadFrac }: SimOptions):
       const displayed = instruments.displayed();
       control = controllers.step(displayed, control);
       updateAlarms(displayed);
+      fieldOperator.step(truth, tick);
       trip = detectTrip(plantConfig, displayed);
     },
     panel,

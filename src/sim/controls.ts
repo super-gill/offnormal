@@ -23,6 +23,9 @@ export const initialControlSettings: ControlSettings = {
   feedFlowChannel: 1,
 };
 
+/** What a field operator can be sent to look at. */
+export type FieldTask = 'checkFeedValve' | 'readLevelGauge';
+
 export type OperatorCommand =
   | { kind: 'setTurbineLoad'; loadFrac: number }
   | { kind: 'setFeedValveMode'; mode: ControlMode }
@@ -33,7 +36,9 @@ export type OperatorCommand =
   | { kind: 'setFeedPumpSpeed'; speedFrac: number }
   | { kind: 'selectLevelChannel'; channel: ControlSettings['levelChannel'] }
   | { kind: 'selectSteamFlowChannel'; channel: ControlSettings['steamFlowChannel'] }
-  | { kind: 'selectFeedFlowChannel'; channel: ControlSettings['feedFlowChannel'] };
+  | { kind: 'selectFeedFlowChannel'; channel: ControlSettings['feedFlowChannel'] }
+  /** Ignored while the operator is already out. */
+  | { kind: 'sendFieldOperator'; task: FieldTask };
 
 export type FaultCommand =
   | { kind: 'injectFeedValveStiction'; breakawayFrac: number }
@@ -46,7 +51,7 @@ export interface ControlState {
   settings: ControlSettings;
 }
 
-/** The control state after an operator command. Faults leave it alone. */
+/** The control state after a command. Faults and field errands leave it alone. */
 export function applyToControls(
   config: PlantConfig,
   state: ControlState,
@@ -77,6 +82,7 @@ export function applyToControls(
       return { demands, settings: { ...settings, steamFlowChannel: command.channel } };
     case 'selectFeedFlowChannel':
       return { demands, settings: { ...settings, feedFlowChannel: command.channel } };
+    case 'sendFieldOperator':
     case 'injectFeedValveStiction':
     case 'injectChannelFault':
       return state;

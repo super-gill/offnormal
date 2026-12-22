@@ -76,6 +76,14 @@ export interface PlantConfig {
     /** An alarm clears once its quantity is back below this share of the limit. */
     resetFrac: number;
   };
+  fieldOperator: {
+    /** Time from being sent to reporting back. */
+    delayS: number;
+    /** Spacing of the marks on a local gauge. */
+    gaugeMarkFrac: number;
+    misreadChance: number;
+    misreadFrac: number;
+  };
 }
 
 function* numericLeaves(value: unknown, path: string): Generator<[string, unknown]> {
@@ -115,6 +123,7 @@ export function validatePlantConfig(config: PlantConfig): void {
     pumpControl: config.pumpControl,
     protection: config.protection,
     alarms: config.alarms,
+    fieldOperator: config.fieldOperator,
   })) {
     for (const [key, value] of Object.entries(group)) {
       if (typeof value === 'number') requireThat(value > 0, `${name}.${key} must be above zero`);
@@ -165,6 +174,10 @@ export function validatePlantConfig(config: PlantConfig): void {
   requireThat(
     config.protection.lowLowLevelFrac < config.protection.highHighLevelFrac,
     'protection.lowLowLevelFrac must be below highHighLevelFrac',
+  );
+  requireThat(
+    config.fieldOperator.misreadChance < 1,
+    'fieldOperator.misreadChance must be below 1',
   );
   requireThat(config.alarms.resetFrac < 1, 'alarms.resetFrac must be below 1');
 }

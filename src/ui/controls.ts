@@ -1,6 +1,7 @@
 import type { ControlMode, ControlSettings, OperatorCommand } from '../sim/controls.ts';
 import type { PanelSnapshot } from '../sim/simulation.ts';
 import { button, element } from './dom.ts';
+import { createFieldOperatorPanel } from './fieldOperator.ts';
 
 export interface Controls {
   root: HTMLElement;
@@ -68,6 +69,11 @@ export function createControls(operate: (command: OperatorCommand) => void): Con
     return element('div', 'demand-row', press(-5), press(-1), text, press(1), press(5));
   }
 
+  const fieldOperator = createFieldOperatorPanel(operate);
+  updaters.push((snapshot) => {
+    fieldOperator.update(snapshot);
+  });
+
   const root = element(
     'section',
     'controls card',
@@ -120,6 +126,7 @@ export function createControls(operate: (command: OperatorCommand) => void): Con
       ({ feedFlowChannel }) => feedFlowChannel,
       (channel) => ({ kind: 'selectFeedFlowChannel', channel }),
     ),
+    fieldOperator.root,
   );
   return {
     root,

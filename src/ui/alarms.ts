@@ -2,6 +2,7 @@ import type { RunEvent } from '../log/runLog.ts';
 import type { AlarmId, Trip } from '../sim/protection.ts';
 import { stepsPerSecond } from '../sim/simulation.ts';
 import { element, formatClock } from './dom.ts';
+import { describeReport } from './fieldOperator.ts';
 
 export const alarmNames: Record<AlarmId, string> = {
   levelHigh: 'Level high',
@@ -16,17 +17,20 @@ export const tripMessages: Record<Trip, string> = {
   highHighLevel: 'Turbine trip: two level instruments at or above 78%. The run is over.',
 };
 
-/** Alarms coming in and clearing, newest first. */
-export function alarmHistory(events: readonly RunEvent[]): HTMLElement {
-  const rows = events
-    .filter((event) => event.kind === 'alarm')
-    .toReversed()
-    .map(({ tick, alarm, active }) =>
-      element(
-        'li',
-        active ? 'in' : 'cleared',
-        `${formatClock(tick / stepsPerSecond)}  ${alarmNames[alarm]}${active ? '' : ', cleared'}`,
-      ),
-    );
-  return element('ul', 'alarm-history', ...(rows.length > 0 ? rows : ['No alarms so far.']));
+/** Alarms coming in and clearing, and field reports, newest first. */
+export function eventHistory(events: readonly RunEvent[]): HTMLElement {
+  const rows = events.toReversed().flatMap((event) => {
+    const time = formatClock(event.tick / stepsPerSecond);
+    if (event.kind === 'fieldReport') {
+      return [element('li', '', `${time}  ${describeReport(event)}`)];
+    }
+    if (event.kind !== 'alarm') return [];
+    const name = alarmNames[event.alarm];
+    return [
+      event.active
+        ? element('li', 'in', `${time}  ${name}`)
+        : element('li', 'cleared', `${time}  ${name}, cleared`),
+    ];
+  });
+  return element('ul', 'alarm-history', ...(rows.length > 0 ? rows : ['Nothing so far.']));
 }
